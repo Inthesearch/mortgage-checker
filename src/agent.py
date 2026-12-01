@@ -1,5 +1,5 @@
 import json
-import ollama
+from src.llm import chat
 from pydantic import BaseModel, Field, ValidationError
 from src.calculations import assess
 from src.extract import MODEL, extract
@@ -136,8 +136,7 @@ def run_detailed(application_text: str) -> dict:
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": user_msg}]
 
-    response = ollama.chat(model=MODEL, messages=messages, tools=TOOLS,
-                           options={"temperature": 0})
+    response = chat(model=MODEL, messages=messages, tools=TOOLS)
     msg = response.message
     if not msg.tool_calls:
         return {"refused": True, "reason": "model did not call the tool",
@@ -153,7 +152,7 @@ def run_detailed(application_text: str) -> dict:
 
     messages.append(msg)
     messages.append({"role": "tool", "name": "assess", "content": json.dumps(result)})
-    final = ollama.chat(model=MODEL, messages=messages, options={"temperature": 0})
+    final = chat(model=MODEL, messages=messages)
     return {"refused": False, "reason": None, "result": result,
             "answer": final.message.content}
 
@@ -175,8 +174,7 @@ def ask_detailed(question: str) -> dict:
     messages = [{"role": "system", "content": ASK_SYSTEM},
                 {"role": "user", "content": question}]
 
-    response = ollama.chat(model=MODEL, messages=messages, tools=TOOLS,
-                           options={"temperature": 0})
+    response = chat(model=MODEL, messages=messages, tools=TOOLS)
     msg = response.message
     if not msg.tool_calls:
         return {"tool": None, "hits": [], "citations": [], "refused": True,
@@ -197,7 +195,7 @@ def ask_detailed(question: str) -> dict:
     messages.append(msg)
     messages.append({"role": "tool", "name": call.name,
                      "content": json.dumps(result)})
-    final = ollama.chat(model=MODEL, messages=messages, options={"temperature": 0})
+    final = chat(model=MODEL, messages=messages)
     answer = final.message.content
     answer_ids = cited_ids(answer)
     return {"tool": call.name, "hits": result, "citations": citations,

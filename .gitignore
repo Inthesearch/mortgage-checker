@@ -72,6 +72,12 @@ instance/
 # Sphinx documentation
 docs/_build/
 
+
+#scratch folder
+scratch/
+
+#readings
+learning-book.md
 # PyBuilder
 .pybuilder/
 target/

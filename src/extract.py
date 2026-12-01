@@ -1,4 +1,4 @@
-import ollama
+from src.llm import chat
 from pydantic import BaseModel, Field, ValidationError
 
 MODEL = "llama3.2"
@@ -44,14 +44,13 @@ Example 3 output: {"annual_income": 90000, "property_price": 400000, "down_payme
 
 
 def extract(application_text: str) -> MortgageApplication:
-    response = ollama.chat(
+    response = chat(
         model=MODEL,
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content":  f"Extract fields from this application and return JSON:\n\n{application_text}"},
         ],
         format=MortgageApplication.model_json_schema(),
-        options={"temperature": 0},
     )
     return MortgageApplication.model_validate_json(response.message.content)
 

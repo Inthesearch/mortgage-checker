@@ -1,6 +1,7 @@
 GDS_LIMIT = 39.0
 TDS_LIMIT = 44.0
 MQR_FLOOR = 5.25
+RATE_BUFFER = 2.0
 
 
 def _check_positive(**values):
@@ -17,7 +18,7 @@ def _check_not_negative(**values):
 
 def qualifying_rate(contract_rate):
     _check_positive(contract_rate=contract_rate)
-    return max(contract_rate + 2, MQR_FLOOR)
+    return max(contract_rate + RATE_BUFFER, MQR_FLOOR)
 
 
 def monthly_payment(principal, annual_rate, years):

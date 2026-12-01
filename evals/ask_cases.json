@@ -1,0 +1,133 @@
+[
+  {
+    "id": "R01_mqr_rate_at_4pct",
+    "input": "What would be my MQR test rate if my mortgage rate is 4%?",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R02_downpayment_types",
+    "input": "How many ways can a mortgage down payment be paid?",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R03_downpayment_600k",
+    "input": "How much down payment is required if I am paying 600,000 CAD for a house?",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R04_downpayment_435k",
+    "input": "How much down payment is required if the house price is 435,000 Canadian dollars?",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R05_min_qualifying_rate_floor",
+    "input": "What is the minimum interest rate considered for passing the mortgage stress test?",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R06_not_covered_favourite_bank",
+    "input": "Which bank is the favourite among most people?",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": true
+    }
+  },
+  {
+    "id": "R07_not_covered_average_rate",
+    "input": "What is the average mortgage interest rate these days?",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": true
+    }
+  },
+  {
+    "id": "R08_guideline_type",
+    "input": "What is guidelines that covers mortgage stress testing",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R09_commercial_real_estate",
+    "input": "What is mortgage rules for commercial real estate",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": true
+    }
+  },
+  {
+    "id": "R10_max_value_for_cmch",
+    "input": "What is maximum purchase price for homeowner loans to qualify for CMCH",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R11_country_of_osfi",
+    "input": "Which country is these rules of CMHC for",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R12_exception_for_cmhc",
+    "input": "is there any exception to get eligible for cmhc.",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R13_reason_for_higher_interest_rate_eligibility",
+    "input": "Why would it be better if I qualify for higher interest rate",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R14_last_update_date",
+    "input": "What is the last update date for the conditions",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R15_owner_of_eligibility",
+    "input": "Who owns and update the osfi requirements",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": true
+    }
+  }
+]

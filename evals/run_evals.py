@@ -15,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from src.retrieval import RELEVANCE_THRESHOLD
 
-from src.agent import run_detailed
+from src.agent import run_detailed, ask_detailed
 
 HERE = Path(__file__).parent
 TOLERANCE = 0.01  # agent mode: GDS/TDS may differ by at most 0.01
@@ -50,6 +50,18 @@ def check_agent(case, out):
 
 def run_agent_case(case):
     return check_agent(case, run_detailed(case["input"]))
+
+
+# ---------- routing: did the model pick the right tool? ----------
+
+def check_routing(expected_tool, actual_tool):
+    """Compare the tool a case expects with the tool the agent actually called.
+
+    Returns a list of problems: empty means pass.
+    """
+    if actual_tool == expected_tool:
+        return []
+    return [f"routed to {actual_tool!r}, expected {expected_tool!r}"]
 
 
 # ---------- retrieval mode: search_rules only, no answer generation ----------
@@ -94,12 +106,40 @@ def run_retrieval_case(case):
     return check_retrieval(case, search_rules(case["input"], K))
 
 
+# ---------- ask mode: the answer path (routing, refusal, citations) ----------
+
+def check_ask(case, out):
+    """Check one rule question end to end. Returns a list of problems."""
+    expect = case["expect"]
+    refused = out.get("refused", False)
+    problems = []
+
+    if "tool" in expect:
+        problems += check_routing(expect["tool"], out.get("tool"))
+
+    if "refuses" in expect and refused != expect["refuses"]:
+        problems.append(f"refused={refused}, expected {expect['refuses']}")
+
+    if refused:  # nothing cited on a refusal, so stop here
+        return problems
+
+    if expect.get("citations_ok") and not out.get("citations_ok"):
+        problems.append(f"cited {out.get('cited_ids')} but only {out.get('citations')} were retrieved")
+
+    return problems
+
+
+def run_ask_case(case):
+    return check_ask(case, ask_detailed(case["input"]))
+
+
 # ---------- shared runner ----------
 
 MODES = {
-    "agent": {"cases": HERE / "cases.json", "history": HERE / "retrieval_history.jsonl", "run": run_agent_case},
+    "agent": {"cases": HERE / "cases.json", "history": HERE / "agent_history.jsonl", "run": run_agent_case},
     "retrieval": {"cases": HERE / "retrieval_cases.json", "history": HERE / "retrieval_history.jsonl",
                   "run": run_retrieval_case},
+    "ask": {"cases": HERE / "ask_cases.json", "history": HERE / "ask_history.jsonl", "run": run_ask_case},
 }
 
 
@@ -135,6 +175,7 @@ def run_mode(mode_name, only=None):
 
     with mode["history"].open("a", encoding="utf-8") as f:
         f.write(json.dumps({"time": datetime.now().isoformat(timespec="seconds"),
+                            "mode": mode_name,
                             "passed": passed, "total": total, "rate": rate}) + "\n")
 
 
