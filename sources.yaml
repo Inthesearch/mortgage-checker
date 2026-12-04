@@ -3,11 +3,11 @@ sources:
   field: main
   name: OSFI - Minimum qualifying rate for uninsured mortgages
   url: https://www.osfi-bsif.gc.ca/en/supervision/financial-institutions/banks/minimum-qualifying-rate-uninsured-mortgages
-  fetch_date: '2026-11-09'
+  fetch_date: '2026-12-03'
   sha256: f5b5b1ab5d50fe041547f3f204c1a306273ae75fe4339617bef333b175e10de5
 - id: cmhc_requirements
   field: article
   name: CMHC - General requirements for homeowner mortgage loan insurance
   url: https://www.cmhc-schl.gc.ca/consumers/home-buying/mortgage-loan-insurance-for-consumers/what-are-the-general-requirements-to-qualify-for-homeowner-mortgage-loan-insurance
-  fetch_date: '2026-11-09'
+  fetch_date: '2026-12-03'
   sha256: 8925c1f5af578087e4644823c513306167b1dd82c496e39c506bd3d31ad4930b

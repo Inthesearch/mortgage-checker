@@ -1,8 +1,21 @@
 import requests, json
+from src.llm import azure_embed, embed_model_name, get_provider
 from src.chunker import chunk_files
+from pathlib  import Path
 
+
+INDEX_DIR = Path("data")
+
+def index_path():
+    """ONE index per embedding model: data/rules_index_<model>.json"""
+    return str(INDEX_DIR / f"rules_index_{embed_model_name()}.json")
 
 def embed_text(text):
+    if get_provider()=="azure":
+        return azure_embed(text)
+    return _ollama_embed(text)
+
+def _ollama_embed(text):
     try:
         response = requests.post(
             "http://localhost:11434/api/embeddings",
@@ -44,7 +57,7 @@ def load_index(path):
 if __name__ == "__main__":
     record = build_records(chunk_files("osfi_mqr"))
     record.extend(build_records(chunk_files("cmhc_requirements")))
-    save_index(record, "data/rules_index.json")
-    record_list=load_index("data/rules_index.json")
+    save_index(record, index_path())
+    record_list=load_index(index_path())
     # vector = embed_text("hello world")
     print(len(record_list))

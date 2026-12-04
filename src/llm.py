@@ -72,3 +72,21 @@ def chat(model, messages, tools=None, format=None):
         return ollama.chat(model=model, messages=messages, tools=tools,
                            format=format, options={"temperature": 0})
     return _azure_chat(messages, tools, format)
+
+EMBED_DEPLOYMENT_ENV = "AZURE_OPENAI_EMBED_DEPLOYMENT"
+
+
+def embed_model_name() -> str:
+    """The embedding model in use. It also names the index file, because
+    vectors from two different models cannot be compared."""
+    if get_provider() == "ollama":
+        return "nomic-embed-text"
+    name = os.environ.get(EMBED_DEPLOYMENT_ENV)
+    if not name:
+        raise RuntimeError(f"LLM_PROVIDER=azure needs {EMBED_DEPLOYMENT_ENV}")
+    return name
+
+
+def azure_embed(text: str) -> list[float]:
+    r = _azure_client().embeddings.create(model=embed_model_name(), input=text)
+    return r.data[0].embedding

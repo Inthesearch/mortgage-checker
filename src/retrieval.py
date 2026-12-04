@@ -1,8 +1,19 @@
 import math
-from src.embed import embed_text, load_index
+from src.embed import embed_text, load_index, index_path
+from src.llm import embed_model_name
 import numpy as np
 
-RELEVANCE_THRESHOLD = 0.689
+THRESHOLDS={
+    "nomic-embed-text": 0.689,
+    "text-embedding-3-small": 0.600
+}
+
+_model=embed_model_name()
+
+if _model not in THRESHOLDS:
+    raise RuntimeError(f"no tuned threshold for embedding model: {_model!r}")
+
+RELEVANCE_THRESHOLD=THRESHOLDS[_model]
 
 def dot_product(a, b):
     result = 0
@@ -20,7 +31,7 @@ def length(a):
 def search_rules(query, k):
     query_embedding=embed_text(query)
     q=np.array(query_embedding)
-    json_array=load_index("data/rules_index.json")
+    json_array=load_index(index_path())
     embedding_arr=[json_arr["embedding"] for json_arr in json_array]
     m=np.array(embedding_arr)
     scores=(m @ q)/ (np.linalg.norm(m, axis=1) * np.linalg.norm(q))
