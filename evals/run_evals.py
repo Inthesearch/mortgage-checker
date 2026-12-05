@@ -177,10 +177,31 @@ def run_mode(mode_name, only=None):
         f.write(json.dumps({"time": datetime.now().isoformat(timespec="seconds"),
                             "mode": mode_name,
                             "passed": passed, "total": total, "rate": rate}) + "\n")
+    return passed, total
+
+
+BARS = HERE / "bars.json"  # my pass bars per mode; --gate fails the run below them
+
+
+def check_gate(results):
+    """Compare each mode's pass count with its bar. Returns the modes that missed."""
+    bars = json.loads(BARS.read_text(encoding="utf-8"))
+    missed = []
+    for name, (passed, total) in results.items():
+        bar = bars.get(name)
+        if bar is None:
+            continue
+        ok = passed >= bar
+        print(f"GATE  {name}: {passed}/{total} against a bar of {bar} -> {'PASS' if ok else 'FAIL'}")
+        if not ok:
+            missed.append(name)
+    return missed
 
 
 def main():
     args = sys.argv[1:]
+    gate = "--gate" in args
+    args = [a for a in args if a != "--gate"]
     explicit = bool(args) and (args[0] in MODES or args[0] == "all")
     if explicit:
         first = args.pop(0)
@@ -195,8 +216,14 @@ def main():
             print(f"No case with id {only!r} in any mode.")
             return
 
-    for name in names:
-        run_mode(name, only)
+    results = {name: run_mode(name, only) for name in names}
+
+    if gate:
+        missed = check_gate(results)
+        if missed:
+            print(f"Eval gate failed: {missed}")
+            sys.exit(1)
+        print("Eval gate passed.")
 
 
 if __name__ == "__main__":

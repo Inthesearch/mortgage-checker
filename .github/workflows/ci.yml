@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest tests -q
+
+  docker:
+    name: Build image and test inside it
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t mortgage-checker .
+      - run: docker run --rm mortgage-checker python -m pytest -q
+
+  eval-gate:
+    name: Eval gate (fails the build below my pass bars)
+    needs: tests
+    runs-on: ubuntu-latest
+    # Secrets aren't available to pull requests from forks.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      LLM_PROVIDER: azure
+      AZURE_OPENAI_ENDPOINT: ${{ secrets.AZURE_OPENAI_ENDPOINT }}
+      AZURE_OPENAI_API_KEY: ${{ secrets.AZURE_OPENAI_API_KEY }}
+      AZURE_OPENAI_DEPLOYMENT: ${{ secrets.AZURE_OPENAI_DEPLOYMENT }}
+      AZURE_OPENAI_EMBED_DEPLOYMENT: ${{ secrets.AZURE_OPENAI_EMBED_DEPLOYMENT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Check that the Azure secrets are set
+        id: secrets
+        run: |
+          if [ -z "$AZURE_OPENAI_API_KEY" ]; then
+            echo "Azure secrets are not set in this repo; skipping the eval gate."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Run all three eval suites against the bars in evals/bars.json
+        if: steps.secrets.outputs.skip != 'true'
+        run: python -m evals.run_evals all --gate

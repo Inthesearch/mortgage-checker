@@ -1,0 +1,6 @@
+{
+  "_note": "Minimum passing cases per mode for the CI eval gate (python -m evals.run_evals all --gate). Bars are mine to set.",
+  "agent": 20,
+  "retrieval": 12,
+  "ask": 11
+}
