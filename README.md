@@ -137,3 +137,24 @@ URLs, fetch dates and sha256 hashes are in `sources.yaml`.
 ## Licence
 
 MIT — see `LICENSE`.
+
+## Run it in Docker
+
+The image holds the app, the saved documents, the built index, and the test and eval
+suites, so the code that ships is the code that was tested. No keys are baked in.
+
+```bash
+docker build -t mortgage-checker .
+
+# the app, on http://localhost:8501 (put LLM_PROVIDER and the Azure variables in .env)
+docker run --rm -p 8501:8501 --env-file .env mortgage-checker
+
+# the unit tests inside the image (39 tests; the scratch/ practice tests are not shipped)
+docker run --rm mortgage-checker python -m pytest -q
+
+# an eval suite inside the image (needs a model provider, like the app)
+docker run --rm --env-file .env mortgage-checker python -m evals.run_evals retrieval
+```
+
+With `LLM_PROVIDER=ollama`, the container reaches the Ollama running on your machine
+through `OLLAMA_HOST=http://host.docker.internal:11434`.
