@@ -129,5 +129,58 @@
       "tool": "search_rules",
       "refuses": true
     }
+  },
+  {
+    "id": "R16_gds_limit_percent",
+    "input": "What share of my gross income can my housing costs be?",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R17_closing_costs",
+    "input": "How much should I budget for closing costs?",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R18_straight_switch_renewal",
+    "input": "Does the stress test apply if I switch lenders at renewal with no change to the loan?",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R19_small_rental_limit",
+    "input": "What is the maximum lending value for small rental loans under CMHC insurance?",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R20_buffer_size",
+    "input": "How big is the buffer added on top of my contract rate?",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": false,
+      "citations_ok": true
+    }
+  },
+  {
+    "id": "R21_not_covered_preapproval",
+    "input": "How long does a mortgage pre-approval stay valid?",
+    "expect": {
+      "tool": "search_rules",
+      "refuses": true
+    }
   }
 ]

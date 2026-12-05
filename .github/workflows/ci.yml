@@ -54,6 +54,14 @@ jobs:
             echo "Azure secrets are not set in this repo; skipping the eval gate."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Run all three eval suites against the bars in evals/bars.json
+      - name: Run all four eval suites against the bars in evals/bars.json
         if: steps.secrets.outputs.skip != 'true'
         run: python -m evals.run_evals all --gate
+
+      - name: LLM grader agreement on the adversarial suite (reported, not enforced)
+        # The grader is a second opinion, not a gate: a low agreement rate means
+        # the cheap checks and a reading model disagree, which is a prompt to go
+        # and look, not a reason to fail the build.
+        if: steps.secrets.outputs.skip != 'true'
+        continue-on-error: true
+        run: python -m evals.grader adversarial

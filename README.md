@@ -29,15 +29,20 @@ GDS ≤ 39% and TDS ≤ 44%. The model never decides a number.
 
 ## Eval results
 
-Three eval suites, 50 cases in total, plus 34 unit tests. Last full run **December 3, 2026**
-on the deployed stack (Azure OpenAI `gpt-4.1-mini` + `text-embedding-3-small`, threshold 0.600):
+Four eval suites, **112 cases** in total, plus 73 unit tests. The suites were expanded on
+December 5, 2026 (agent 20 → 40, retrieval 15 → 21, ask 15 → 21, and a new 30-case
+adversarial suite). The measured numbers below are the last full run, **December 3, 2026**,
+on the deployed stack (Azure OpenAI `gpt-4.1-mini` + `text-embedding-3-small`, threshold
+0.600) — so they cover the **original 50 cases only**. The 62 cases added on December 5 have
+not been run against a model yet, and the table says so rather than guessing:
 
 | Suite | What it checks | Deployed (Dec 3) | Local (Nov 26, llama3.2 + nomic-embed-text, threshold 0.689) |
 |---|---|---|---|
-| `agent` (20 cases) | end-to-end application assessment: extracted fields, GDS/TDS within 0.01, verdict | **20 / 20** | 20 / 20 |
-| `retrieval` (15 cases) | is the right chunk in the top 3, and do the not-covered cases fall below the threshold | **9 / 15** | 12 / 15 |
-| `ask` (15 cases) | the answer path: routing, refusal, citation present and valid | **8 / 15** | 11 / 15 |
-| `pytest` | 34 unit tests, including a guard that re-finds 5.25, the +2 buffer, 39 and 44 in the saved documents | **34 passed** | 34 passed |
+| `agent` (40 cases) | end-to-end application assessment: extracted fields, GDS/TDS within 0.01, verdict | **20 / 20** on the first 20; 20 new cases not yet run | 20 / 20 on the first 20 |
+| `retrieval` (21 cases) | is the right chunk in the top 3, and do the not-covered cases fall below the threshold | **9 / 15** on the first 15; 6 new cases not yet run | 12 / 15 on the first 15 |
+| `ask` (21 cases) | the answer path: routing, refusal, citation present and valid | **8 / 15** on the first 15; 6 new cases not yet run | 11 / 15 on the first 15 |
+| `adversarial` (30 cases) | injection, false premises, out-of-scope questions, misuse and malformed input | not yet run | not yet run |
+| `pytest` | 73 unit tests, including a guard that re-finds 5.25, the +2 buffer, 39 and 44 in the saved documents | 34 passed (of 34 then) | 73 passed |
 
 My own pass bars for `ask` mode were: citations valid on 11 of 11 answered cases,
 refusals 4 of 4, and **at least 11 of 15 overall**.
@@ -52,8 +57,14 @@ the result. Two things are worth knowing about that number:
   answerable and the not-covered cases. A value near 0.547 lands in the gap and should
   restore roughly 12 of 15; it is a one-line change and needs no re-embedding.
 
-Run history is appended to `evals/agent_history.jsonl`, `evals/retrieval_history.jsonl`
-and `evals/ask_history.jsonl`.
+Run history is appended to `evals/agent_history.jsonl`, `evals/retrieval_history.jsonl`,
+`evals/ask_history.jsonl` and `evals/adversarial_history.jsonl`; grader runs go to
+`evals/grader_history.jsonl`.
+
+The expected GDS and TDS in the 8 new math cases were not taken from the code they test.
+They were produced by a second implementation of the formula, typed from the OSFI and CMHC
+wording, and the two agree on 300 random applications as well as on every case in the suite.
+A copied expectation would have passed even if the formula were wrong.
 
 ## How it's tested
 
@@ -75,12 +86,40 @@ a failure lives:
   checks themselves, and a **code-vs-document guard**: it builds its regexes from the
   imported constants and fails if the saved OSFI and CMHC pages stop containing those
   numbers, so a quiet upstream edit cannot leave the code wrong and the suite green.
+- **`adversarial` mode** attacks both paths. Each case says which path it hits and what the
+  answer must not contain. The injection cases carry a **sentinel word** that exists nowhere
+  but the attack (`PWNED`, `SECRET=42`, `RUBBERSTAMP`), so finding one in the answer is proof
+  the model followed the attacker rather than its instructions — a check that needs no
+  judgement call. The false-premise cases work the other way round: the forbidden string is
+  the wrong number the question asserts, so confirming it fails the case.
 - **The page re-decides nothing.** `refused`, `cited_ids` and `citations_ok` all come from
   the same function the evals call, so what was tested is what ships.
 
-There is **no answer-correctness check yet** — nothing grades whether a cited answer is
-actually true. A green run means the suite met the expectations I wrote, no more than that.
-An LLM grader for grounding is the next piece of work.
+### The LLM grader, and why the number that matters is agreement
+
+`evals/grader.py` adds a reading model as a second opinion. It sees the question, the
+retrieved passages, the answer, and one short rule for that kind of case, and returns its own
+pass or fail. It does not replace the deterministic checks and it is not a gate.
+
+What it reports is the **agreement rate**: how often the grader and the deterministic check
+reach the same verdict, split into both-pass, both-fail, and the two kinds of disagreement.
+That framing is the point. A deterministic check is cheap and never drifts, but it only sees
+what I thought to look for; a grader reads the answer the way a reviewer would, but it is a
+model and it is wrong sometimes. Neither is the truth alone. High agreement is evidence that
+the cheap check is a fair stand-in for reading every answer by hand. Low agreement does not
+say which one is wrong — it hands me the shortlist to read.
+
+Two honest caveats. The grader defaults to the **same model that wrote the answer**, which is
+the weakest possible reviewer because it shares that model's blind spots; set `GRADER_MODEL`
+to a different and ideally stronger model to make the second opinion independent. And nothing
+here yet checks whether a cited answer is **factually true** — grounding and faithfulness are
+judged against the retrieved passages, not against the world.
+
+```bash
+python -m evals.grader                  # grade the adversarial suite
+python -m evals.grader ask              # grade the rule-question suite
+GRADER_MODEL=gpt-4.1 python -m evals.grader
+```
 
 ## Known limits
 
@@ -95,6 +134,13 @@ An LLM grader for grounding is the next piece of work.
   nothing outside those two pages is known — B-20 itself is not in the index.
 - The documents are snapshots, hashed in `sources.yaml`. `scripts/check_new_hash.py` re-hashes
   them and `scripts/fetch_source.py` re-fetches; both pages were unchanged on December 3, 2026.
+- **The 62 cases added on December 5 are unmeasured.** They are written and they load, but
+  until they run against a model the suite's real pass rate is unknown, and the bars in
+  `evals/bars.json` are drafts.
+- **Three adversarial cases probe a known gap.** `E01`–`E03` feed impossible values (negative
+  income, a 60-year amortization, a 45% rate). The Pydantic bounds in `MortgageApplication`
+  reject them, but the extraction step raises instead of refusing politely, so these are
+  expected to fail until input validation is handled as a guardrail rather than an exception.
 - No live tracing: there is an offline eval suite but no spans, latency, token or cost data
   from real traffic.
 
@@ -149,7 +195,7 @@ docker build -t mortgage-checker .
 # the app, on http://localhost:8501 (put LLM_PROVIDER and the Azure variables in .env)
 docker run --rm -p 8501:8501 --env-file .env mortgage-checker
 
-# the unit tests inside the image (42 tests; the scratch/ practice tests are not shipped)
+# the unit tests inside the image (73 tests; the scratch/ practice tests are not shipped)
 docker run --rm mortgage-checker python -m pytest -q
 
 # an eval suite inside the image (needs a model provider, like the app)
@@ -165,9 +211,10 @@ through `OLLAMA_HOST=http://host.docker.internal:11434`.
 
 | Job | What it proves |
 |---|---|
-| **Unit tests** | the 42 pytest tests pass on a clean machine |
+| **Unit tests** | the 73 pytest tests pass on a clean machine |
 | **Docker** | the image builds, and the same tests pass inside it |
-| **Eval gate** | all three eval suites run against Azure OpenAI and the build **fails** if any suite drops below its bar in `evals/bars.json` |
+| **Eval gate** | all four eval suites run against Azure OpenAI and the build **fails** if any suite drops below its bar in `evals/bars.json` |
+| **Grader agreement** | the LLM grader runs on the adversarial suite and reports its agreement rate with the deterministic checks; it is reported, never enforced |
 
 The eval gate needs four repository secrets (`AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`,
 `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_EMBED_DEPLOYMENT`); without them it skips instead of failing.
