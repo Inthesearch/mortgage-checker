@@ -1,0 +1,8 @@
+{
+  "_note": "Minimum passing cases per mode for the CI eval gate (python -m evals.run_evals all --gate). Bars are mine to set.",
+  "_drafted_2026_12_05": "The suites grew (agent 20->40, retrieval 15->21, ask 15->21, adversarial 0->30), so the old absolute counts had quietly become looser bars. These are DRAFTS at the same pass rates I set before, plus 80% for the new adversarial suite. Confirm or change them before trusting the gate.",
+  "agent": 34,
+  "retrieval": 16,
+  "ask": 15,
+  "adversarial": 24
+}

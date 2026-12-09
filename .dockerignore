@@ -1,0 +1,24 @@
+# Secrets: never in the image
+.env
+.env.*
+!.env.example
+env/
+.streamlit/secrets.toml
+
+# Local environments and tool caches
+.venv/
+venv/
+.idea/
+.vscode/
+.pytest_cache/
+**/__pycache__/
+*.pyc
+
+# Git history and scratch work
+.git/
+scratch/
+py01_fmt_cad/
+learning-book.md
+
+# Run histories are written at run time, not shipped
+evals/*_history.jsonl
