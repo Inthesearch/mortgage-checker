@@ -33,4 +33,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 
 # LLM_PROVIDER is not set here on purpose: pass it with --env-file or -e.
 # The code defaults to ollama; inside Docker that needs OLLAMA_HOST=http://host.docker.internal:11434.
-CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
+CMD streamlit run app.py --server.address=0.0.0.0 --server.port=${PORT:-8501} --server.headless=true
